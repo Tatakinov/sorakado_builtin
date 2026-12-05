@@ -4,9 +4,6 @@
 #include <condition_variable>
 #include <filesystem>
 #include <mutex>
-#if defined(USE_ONNX)
-#include <onnxruntime/onnxruntime_cxx_api.h>
-#endif // USE_ONNX
 #include <optional>
 #include <queue>
 #include <thread>
@@ -97,21 +94,13 @@ namespace sorakado {
             std::queue<ImagePath> queue_;
             std::unordered_map<ImagePath, std::shared_ptr<ImageInfo>> cache_orig_;
             std::unordered_map<ImagePath, std::shared_ptr<ImageInfo>> cache_;
-            bool onnx_is_valid_;
-#if defined(USE_ONNX)
-            Ort::Env env_;
-            Ort::Session session_;
-#endif // USE_ONNX
+            bool is_super_resolution_running_;
 
             std::shared_ptr<ImageInfo> load(const ImagePath &p, SDL_Surface *in);
+            int asyncUpconvert(const std::filesystem::path &exe_dir);
 
         public:
-#if defined(USE_ONNX)
             ImageCache(const std::filesystem::path &sorakado_dir, const std::filesystem::path &exe_dir, bool use_self_alpha);
-#else
-            ImageCache(const std::filesystem::path &sorakado_dir, const std::filesystem::path &exe_dir, bool use_self_alpha)
-            : alive_(true), use_self_alpha_(use_self_alpha), scale_(100), sorakado_dir_(sorakado_dir), onnx_is_valid_(false) {}
-#endif // USE_ONNX
             ~ImageCache();
             void setUseSelfAlpha(bool use);
             void setScale(int scale);

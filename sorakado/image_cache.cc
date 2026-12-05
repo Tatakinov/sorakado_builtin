@@ -7,6 +7,17 @@
 
 #include <SDL3_image/SDL_image.h>
 
+#if defined(ENABLE_SUPER_RESOLUTION)
+#if defined(USE_ONNX)
+#include <onnxruntime/onnxruntime_cxx_api.h>
+#elif defined(USE_LITERT)
+#include <absl/cleanup/cleanup.h>
+#include <litert/c/internal/litert_logging.h>
+#include <litert/cc/litert_compiled_model.h>
+#include <litert/cc/litert_environment.h>
+#endif // USE_ONNX / USE_LITERT
+#endif // ENABLE_SUPER_RESOLUTION
+
 #include "logger.h"
 
 namespace sorakado {
@@ -140,119 +151,30 @@ namespace sorakado {
         }
     }
 
-#if defined(USE_ONNX)
     ImageCache::ImageCache(const std::filesystem::path &sorakado_dir, const std::filesystem::path &exe_dir, bool use_self_alpha)
-        : alive_(true), use_self_alpha_(use_self_alpha), scale_(100), sorakado_dir_(sorakado_dir), onnx_is_valid_(false), session_(nullptr) {
-        std::filesystem::path model_path = exe_dir / "model.onnx";
-        if (getenv("NINIXW_MODEL_PATH") != nullptr) {
-            std::string p = getenv("NINIXW_MODEL_PATH");
-            model_path = p;
-            model_path /= "model.onnx";
-        }
-        try {
-            Ort::SessionOptions session_options;
-            session_options.SetIntraOpNumThreads(1);
-#if defined(IS_WINDOWS)
-            session_ = {env_, model_path.wstring().c_str(), session_options};
-#else
-            session_ = {env_, model_path.string().c_str(), session_options};
-#endif // Windows
-            onnx_is_valid_ = true;
-            th_ = std::make_unique<std::thread>([&]() {
-                while (true) {
-                    ImagePath p;
-                    int scale;
-                    {
-                        std::unique_lock<std::mutex> lock(mutex_);
-                        cond_.wait(lock, [&]() { return !queue_.empty(); });
-                        p = queue_.front();
-                        queue_.pop();
-                        scale = scale_;
+        : alive_(true), use_self_alpha_(use_self_alpha), scale_(100), sorakado_dir_(sorakado_dir), is_super_resolution_running_(false) {
+#if ENABLE_SUPER_RESOLUTION
+        th_ = std::make_unique<std::thread>([&](const std::filesystem::path dir) {
+            {
+                std::unique_lock<std::mutex> lock(mutex_);
+                is_super_resolution_running_ = true;
+            }
+            asyncUpconvert(dir);
+            {
+                std::unique_lock<std::mutex> lock(mutex_);
+                is_super_resolution_running_ = false;
+                while (!queue_.empty()) {
+                    auto p = queue_.front();
+                    queue_.pop();
+                    if (cache_.contains(p)) {
+                        const auto &img = cache_.at(p);
+                        cache_[p] = std::make_shared<ImageInfo>(img->get(), img->width(), img->height(), true);
                     }
-                    if (p.path == "") {
-                        return;
-                    }
-                    int num_resize = std::ceil(std::log2(scale_ / 100.0));
-                    auto info = cache_orig_.at(p);
-                    int w = info->width();
-                    int h = info->height();
-                    std::vector<unsigned char> src;
-                    std::vector<unsigned char> dest = info->get();
-                    for (int i = 0; i < num_resize; i++, w <<= 1, h <<= 1) {
-                        src = dest;
-                        dest.resize(src.size() * 4);
-                        std::array<int64_t, 4> input_shape = {4, 1, h, w};
-                        std::array<int64_t, 4> output_shape = {4, 1, 2 * h, 2 * w};
-                        std::vector<float> input;
-                        input.resize(src.size());
-                        std::vector<float> output;
-                        output.resize(dest.size());
-                        for (int i = 0; i < w * h; i++) {
-                            for (int c = 0; c < 4; c++) {
-                                input[c * w * h + i] = src[4 * i + c] / 255.0;
-                            }
-                        }
-                        auto mem_info = Ort::MemoryInfo::CreateCpu(OrtDeviceAllocator, OrtMemTypeCPU);
-                        Ort::Value input_tensor = Ort::Value::CreateTensor<float>(mem_info, input.data(), input.size(), input_shape.data(), input_shape.size());
-                        Ort::Value output_tensor = Ort::Value::CreateTensor<float>(mem_info, output.data(), output.size(), output_shape.data(), output_shape.size());
-                        const char *input_names[] = {"input"};
-                        const char *output_names[] = {"output"};
-                        Ort::RunOptions run_options;
-                        try {
-                            session_.Run(run_options, input_names, &input_tensor, 1, output_names, &output_tensor, 1);
-                        }
-                        catch (Ort::Exception &e) {
-                            {
-                                std::unique_lock<std::mutex> lock(mutex_);
-                                const auto &img = cache_.at(p);
-                                cache_[p] = std::make_shared<ImageInfo>(img->get(), img->width(), img->height(), true);
-                                onnx_is_valid_ = false;
-                            }
-                            LOG(e.what());
-                            return;
-                        }
-                        for (int i = 0; i < (2 * w) * (2 * h); i++) {
-                            for (int c = 0; c < 4; c++) {
-                                int byte = std::round(output[c * (2 * w) * (2 * h) + i] * 255);
-                                dest[4 * i + c] = std::max(0, std::min(255, byte));
-                            }
-                        }
-                    }
-                    if (info->width() * scale_ / 100.0 != w) {
-                        int w_resize = std::round(info->width() * scale_ / 100.0);
-                        int h_resize = std::round(info->height() * scale_ / 100.0);
-                        std::vector<unsigned char> resize;
-                        resize.resize(w_resize * h_resize * 4);
-
-                        SDL_Surface *in = SDL_CreateSurfaceFrom(w, h, SDL_PIXELFORMAT_ABGR8888, dest.data(), w * 4);
-                        SDL_Surface *out = SDL_CreateSurface(w_resize, h_resize, SDL_PIXELFORMAT_ABGR8888);
-                        SDL_ClearSurface(out, 0, 0, 0, 0);
-                        SDL_BlitSurfaceScaled(in, nullptr, out, nullptr, SDL_SCALEMODE_LINEAR);
-                        SDL_LockSurface(out);
-                        memcpy(resize.data(), out->pixels, sizeof(unsigned char) * w_resize * h_resize * 4);
-                        SDL_UnlockSurface(out);
-                        SDL_DestroySurface(in);
-                        SDL_DestroySurface(out);
-
-                        dest = resize;
-                        w = w_resize;
-                        h = h_resize;
-                    }
-                    {
-                        std::unique_lock<std::mutex> lock(mutex_);
-                        if (scale == scale_) {
-                            cache_[p] = std::make_shared<ImageInfo>(dest, w, h, true);
-                        }
-                    }
-                    LOG("upconverted!");
                 }
-            });
-        }
-        catch (Ort::Exception &e) {
-            LOG(e.what());
-        }
+            }
+        }, exe_dir);
+#endif // ENABLE_SUPER_RESOLUTION
     }
-#endif // USE_ONNX
 
     ImageCache::~ImageCache() {
         alive_ = false;
@@ -264,6 +186,154 @@ namespace sorakado {
             }
             th_->join();
         }
+    }
+
+    int ImageCache::asyncUpconvert(const std::filesystem::path &exe_dir) {
+#if defined(USE_ONNX)
+        try {
+#endif // USE_ONNX
+#if defined(USE_ONNX)
+            std::filesystem::path model_path = exe_dir / "model.onnx";
+            if (getenv("NINIXW_MODEL_PATH") != nullptr) {
+                std::string p = getenv("NINIXW_MODEL_PATH");
+                model_path = p;
+                model_path /= "model.onnx";
+            }
+            Ort::Env env;
+            Ort::SessionOptions session_options;
+            session_options.SetIntraOpNumThreads(1);
+#if defined(IS_WINDOWS)
+            Ort::Session session = {env, model_path.wstring().c_str(), session_options};
+#else
+            Ort::Session session = {env, model_path.string().c_str(), session_options};
+#endif // Windows
+#elif defined(USE_LITERT)
+            std::filesystem::path model_path = exe_dir / "model.tflite";
+            if (getenv("NINIXW_MODEL_PATH") != nullptr) {
+                std::string p = getenv("NINIXW_MODEL_PATH");
+                model_path = p;
+                model_path /= "model.tflite";
+            }
+            litert::EnvironmentOptions options({{
+                    litert::EnvironmentOptions::Tag::kMinLoggerSeverity,
+                    static_cast<int64_t>(LITERT_SILENT),
+                    }});
+            LITERT_ASSIGN_OR_RETURN(auto env, litert::Environment::Create(options));
+            LITERT_ASSIGN_OR_RETURN(auto model, litert::CompiledModel::Create(env, model_path.string(), litert::HwAccelerators::kCpu));
+#endif // USE_ONNX / USE_LITERT
+            while (true) {
+                ImagePath p;
+                int scale;
+                {
+                    std::unique_lock<std::mutex> lock(mutex_);
+                    cond_.wait(lock, [&]() { return !queue_.empty(); });
+                    p = queue_.front();
+                    queue_.pop();
+                    scale = scale_;
+                }
+                if (p.path == "") {
+                    return 0;
+                }
+                int num_resize = std::ceil(std::log2(scale_ / 100.0));
+                auto info = cache_orig_.at(p);
+                int w = info->width();
+                int h = info->height();
+                std::vector<unsigned char> src;
+                std::vector<unsigned char> dest = info->get();
+                for (int i = 0; i < num_resize; i++, w <<= 1, h <<= 1) {
+                    src = dest;
+                    dest.resize(src.size() * 4);
+                    std::vector<float> input;
+                    input.resize(src.size());
+                    std::vector<float> output;
+                    output.resize(dest.size());
+                    for (int i = 0; i < w * h; i++) {
+                        for (int c = 0; c < 4; c++) {
+                            input[c * w * h + i] = src[4 * i + c] / 255.0;
+                        }
+                    }
+#if defined(USE_ONNX)
+                    std::array<int64_t, 4> input_shape = {4, 1, h, w};
+                    std::array<int64_t, 4> output_shape = {4, 1, 2 * h, 2 * w};
+                    auto mem_info = Ort::MemoryInfo::CreateCpu(OrtDeviceAllocator, OrtMemTypeCPU);
+                    Ort::Value input_tensor = Ort::Value::CreateTensor<float>(mem_info, input.data(), input.size(), input_shape.data(), input_shape.size());
+                    Ort::Value output_tensor = Ort::Value::CreateTensor<float>(mem_info, output.data(), output.size(), output_shape.data(), output_shape.size());
+                    const char *input_names[] = {"input"};
+                    const char *output_names[] = {"output"};
+                    Ort::RunOptions run_options;
+                    try {
+                        session.Run(run_options, input_names, &input_tensor, 1, output_names, &output_tensor, 1);
+                    }
+                    catch (Ort::Exception &e) {
+                        {
+                            std::unique_lock<std::mutex> lock(mutex_);
+                            const auto &img = cache_.at(p);
+                            cache_[p] = std::make_shared<ImageInfo>(img->get(), img->width(), img->height(), true);
+                        }
+                        LOG(e.what());
+                        return;
+                    }
+#elif defined(USE_LITERT)
+                    bool complete = false;
+                    auto cleanup = absl::MakeCleanup([&]() {
+                        if (!complete) {
+                            std::unique_lock<std::mutex> lock(mutex_);
+                            const auto &img = cache_.at(p);
+                            cache_[p] = std::make_shared<ImageInfo>(img->get(), img->width(), img->height(), true);
+                        }
+                    });
+                    LITERT_RETURN_IF_ERROR(model.ResizeInputTensor(0, {4, h, w, 1}));
+
+                    LITERT_ASSIGN_OR_RETURN(auto input_buffers, model.CreateInputBuffers());
+                    LITERT_ASSIGN_OR_RETURN(auto output_buffers, model.CreateOutputBuffers());
+                    input_buffers[0].Write<float>(absl::MakeConstSpan(input.data(), input.size()));
+                    LITERT_RETURN_IF_ERROR(model.Run(input_buffers, output_buffers));
+
+                    output_buffers[0].Read<float>(absl::MakeSpan(output));
+                    complete = true;
+#endif // USE_ONNX / USE_LITERT
+                    for (int i = 0; i < (2 * w) * (2 * h); i++) {
+                        for (int c = 0; c < 4; c++) {
+                            int byte = std::round(output[c * (2 * w) * (2 * h) + i] * 255);
+                            dest[4 * i + c] = std::max(0, std::min(255, byte));
+                        }
+                    }
+                }
+                if (info->width() * scale_ / 100.0 != w) {
+                    int w_resize = std::round(info->width() * scale_ / 100.0);
+                    int h_resize = std::round(info->height() * scale_ / 100.0);
+                    std::vector<unsigned char> resize;
+                    resize.resize(w_resize * h_resize * 4);
+
+                    SDL_Surface *in = SDL_CreateSurfaceFrom(w, h, SDL_PIXELFORMAT_ABGR8888, dest.data(), w * 4);
+                    SDL_Surface *out = SDL_CreateSurface(w_resize, h_resize, SDL_PIXELFORMAT_ABGR8888);
+                    SDL_ClearSurface(out, 0, 0, 0, 0);
+                    SDL_BlitSurfaceScaled(in, nullptr, out, nullptr, SDL_SCALEMODE_LINEAR);
+                    SDL_LockSurface(out);
+                    memcpy(resize.data(), out->pixels, sizeof(unsigned char) * w_resize * h_resize * 4);
+                    SDL_UnlockSurface(out);
+                    SDL_DestroySurface(in);
+                    SDL_DestroySurface(out);
+
+                    dest = resize;
+                    w = w_resize;
+                    h = h_resize;
+                }
+                {
+                    std::unique_lock<std::mutex> lock(mutex_);
+                    if (scale == scale_) {
+                        cache_[p] = std::make_shared<ImageInfo>(dest, w, h, true);
+                    }
+                }
+                LOG("upconverted!");
+            }
+#if defined(USE_ONNX)
+        }
+        catch (Ort::Exception &e) {
+            LOG(e.what());
+        }
+#endif // USE_ONNX
+        return 0;
     }
 
     void ImageCache::setUseSelfAlpha(bool use) {
@@ -467,23 +537,24 @@ namespace sorakado {
         SDL_DestroySurface(in);
         SDL_DestroySurface(out);
 
-        LOG("image upconv:", onnx_is_valid_);
-        if (scale_ <= 100 || !onnx_is_valid_) {
-            cache_[key] = std::make_shared<ImageInfo>(resize, w, h, true);
-        }
-        else {
-            cache_[key] = std::make_shared<ImageInfo>(resize, w, h, false);
-            {
-                std::unique_lock<std::mutex> lock(mutex_);
-                queue_.push(key);
+        {
+            std::unique_lock<std::mutex> lock(mutex_);
+            LOG("image upconv:", is_super_resolution_running_);
+            if (scale_ <= 100 || !is_super_resolution_running_) {
+                cache_[key] = std::make_shared<ImageInfo>(resize, w, h, true);
             }
-            cond_.notify_one();
+            else {
+                cache_[key] = std::make_shared<ImageInfo>(resize, w, h, false);
+                queue_.push(key);
+                cond_.notify_one();
+            }
         }
 
         return cache_.at(key);
     }
 
     void ImageCache::clearCache() {
+        std::unique_lock<std::mutex> lock(mutex_);
         cache_.clear();
         cache_orig_.clear();
     }
