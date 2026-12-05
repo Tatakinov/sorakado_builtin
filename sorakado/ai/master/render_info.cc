@@ -729,6 +729,10 @@ namespace sorakado::ai::master {
         if (r.y + r.h - scroll_ > y + h) {
             ret.h = r.h + (y + h - (r.y + r.h - scroll_)) - ret.y;
         }
+        ret.x *= scale_ / 100.0;
+        ret.y *= scale_ / 100.0;
+        ret.w *= scale_ / 100.0;
+        ret.h *= scale_ / 100.0;
         return ret;
     }
 }
