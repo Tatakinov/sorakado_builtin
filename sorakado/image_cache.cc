@@ -128,7 +128,11 @@ namespace sorakado {
         return ret;
     }
 
-    ImageInfo::ImageInfo(const std::vector<unsigned char> &data, int width, int height, bool is_upconverted) : data_(data), width_(width), height_(height), is_upconverted_(is_upconverted) {
+    ImageInfo::ImageInfo(const std::vector<unsigned char> &data, int width, int height, bool is_upconverted, Region region) : data_(data), width_(width), height_(height), is_upconverted_(is_upconverted) {
+        if (!region.empty() > 0) {
+            region_ = region;
+            return;
+        }
         int x_begin = -1;
         for (int y = 0; y < height_; y++) {
             for (int x = 0; x < width_; x++) {
@@ -267,8 +271,10 @@ namespace sorakado {
                     catch (Ort::Exception &e) {
                         {
                             std::unique_lock<std::mutex> lock(mutex_);
-                            const auto &img = cache_.at(p);
-                            cache_[p] = std::make_shared<ImageInfo>(img->get(), img->width(), img->height(), true);
+                            if (cache_.contains(p)) {
+                                const auto &img = cache_.at(p);
+                                cache_[p] = std::make_shared<ImageInfo>(img->get(), img->width(), img->height(), true);
+                            }
                         }
                         LOG(e.what());
                         return 1;
@@ -322,7 +328,10 @@ namespace sorakado {
                 {
                     std::unique_lock<std::mutex> lock(mutex_);
                     if (scale == scale_) {
-                        cache_[p] = std::make_shared<ImageInfo>(dest, w, h, true);
+                        if (cache_.contains(p)) {
+                            const auto &img = cache_.at(p);
+                            cache_[p] = std::make_shared<ImageInfo>(dest, w, h, true, img->region());
+                        }
                     }
                 }
                 LOG("upconverted!");

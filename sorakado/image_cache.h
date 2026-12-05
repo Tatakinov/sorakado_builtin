@@ -60,7 +60,7 @@ namespace sorakado {
             bool is_upconverted_;
             Region region_;
         public:
-            ImageInfo(const std::vector<unsigned char> &data, int width, int height, bool is_upconverted);
+            ImageInfo(const std::vector<unsigned char> &data, int width, int height, bool is_upconverted, Region region = {});
             ~ImageInfo() {}
             std::vector<unsigned char> &get() {
                 return data_;
