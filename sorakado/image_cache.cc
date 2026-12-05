@@ -271,7 +271,7 @@ namespace sorakado {
                             cache_[p] = std::make_shared<ImageInfo>(img->get(), img->width(), img->height(), true);
                         }
                         LOG(e.what());
-                        return;
+                        return 1;
                     }
 #elif defined(USE_LITERT)
                     bool complete = false;
