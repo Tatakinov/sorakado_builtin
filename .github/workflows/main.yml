@@ -68,10 +68,8 @@ jobs:
           CL: "/utf-8 /DUNICODE /D_UNICODE"
           CMAKE_TOOLCHAIN_FILE: C:/vcpkg/scripts/buildsystems/vcpkg.cmake
           VCPKG_ROOT: C:/vcpkg
-          LITERT_CC_SDK_DIR: "${{ github.workspace }}/litert_prebuilts/litert_cc_sdk"
-          LITERT_PREBUILT_DIR: "${{ github.workspace }}/litert_prebuilts/windows_x86_64"
       run: |
-          cmake -S . -B build -DORT_ROOT_DIR="${{ github.workspace }}/onnxruntime-win-x64"
+          cmake -S . -B build -DORT_ROOT_DIR="${{ github.workspace }}/onnxruntime-win-x64" -DLITERT_CC_SDK_DIR="${{ github.workspace }}/litert_prebuilts/litert_cc_sdk" -DLITERT_PREBUILT_DIR="${{ github.workspace }}/litert_prebuilts/windows_x86_64"
           cmake --build build --config Release
     - name: Upload artifact
       uses: actions/upload-artifact@v7
