@@ -56,6 +56,7 @@ jobs:
         mkdir ${{ github.workspace }}/litert_prebuilts
         Write-Host "Extracting archive..."
         Expand-Archive -Path $ZipFile -DestinationPath ${{ github.workspace }}/litert_prebuilts
+        (Get-Content -Path "${{ github.workspace }}/litert_prebuilts/litert_cc_sdk/abseil-cpp.cmake" -Raw) -replace "20260526.0", "20260817.0" | Set-Content -Path "${{ github.workspace }}/litert_prebuilts/litert_cc_sdk/abseil-cpp.cmake"
         Remove-Item $ZipFile
     - name: Install Requirements
       #run: |
