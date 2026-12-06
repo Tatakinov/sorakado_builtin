@@ -1,3 +1,7 @@
+#if defined(_WIN32) || defined(WIN32)
+#define NOMINMAX
+#endif // WIN32
+
 #include "image_cache.h"
 #include "os_preprocess.h"
 
