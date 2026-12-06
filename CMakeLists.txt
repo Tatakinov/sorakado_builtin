@@ -1,6 +1,10 @@
 cmake_minimum_required(VERSION 3.30)
 project(sorakado_builtin CXX)
 
+if (POLICY CMP0169)
+    cmake_policy(SET CMP0169 OLD)
+endif()
+
 if (ONLY_FONTLIST)
     add_subdirectory(libfontlist)
 else()
