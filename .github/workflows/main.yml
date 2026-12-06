@@ -69,7 +69,7 @@ jobs:
           CMAKE_TOOLCHAIN_FILE: C:/vcpkg/scripts/buildsystems/vcpkg.cmake
           VCPKG_ROOT: C:/vcpkg
       run: |
-          cmake -S . -B build -DORT_ROOT_DIR="${{ github.workspace }}/onnxruntime-win-x64" -DLITERT_CC_SDK_DIR="${{ github.workspace }}/litert_prebuilts/litert_cc_sdk" -DLITERT_PREBUILT_DIR="${{ github.workspace }}/litert_prebuilts/windows_x86_64" -DCMAKE_POLICY_DEFAULT_CMP0169=OLD
+          cmake -S . -B build -DLITERT_CC_SDK_DIR="${{ github.workspace }}/litert_prebuilts/litert_cc_sdk" -DLITERT_PREBUILT_DIR="${{ github.workspace }}/litert_prebuilts/windows_x86_64" -DCMAKE_POLICY_DEFAULT_CMP0169=OLD
           cmake --build build --config Release
     - name: Upload artifact
       uses: actions/upload-artifact@v7
