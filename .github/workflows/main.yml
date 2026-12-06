@@ -46,12 +46,12 @@ jobs:
         key: litert-${{ env.LITERT_VERSION }}
     - name: Download and Extract LiteRT
       if: steps.cache-litert.outputs.cache-hit != 'true'
-      shell: powershell
+      shell: pwsh
       run: |
         $Url = "https://storage.googleapis.com/litert/binaries/${{ env.LITERT_VERSION }}/litert_prebuilts.zip"
         $ZipFile = "litert.zip"
         
-        Write-Host "Downloading LiteRT from $Url..."
+        Write-Host "Downloading LiteRT from $Url ..."
         Invoke-WebRequest -Uri $Url -OutFile $ZipFile
         
         Write-Host "Extracting archive..."
