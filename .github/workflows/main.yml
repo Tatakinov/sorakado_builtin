@@ -53,9 +53,9 @@ jobs:
         
         Write-Host "Downloading LiteRT from $Url ..."
         Invoke-WebRequest -Uri $Url -OutFile $ZipFile
-        
+        mkdir ${{ github.workspace }}/litert_prebuilts
         Write-Host "Extracting archive..."
-        Expand-Archive -Path $ZipFile -DestinationPath ${{ github.workspace }}
+        Expand-Archive -Path $ZipFile -DestinationPath ${{ github.workspace }}/litert_prebuilts
         Remove-Item $ZipFile
     - name: Install Requirements
       #run: |
