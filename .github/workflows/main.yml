@@ -8,6 +8,7 @@ jobs:
     runs-on: windows-latest
     env:
       ORT_VERSION: 1.32.0
+      LITERT_VERSION: 2.4.1
     steps:
     - name: Checkout
       uses: actions/checkout@v7
@@ -37,6 +38,25 @@ jobs:
         Expand-Archive -Path $ZipFile -DestinationPath ${{ github.workspace }}
         Rename-Item -Path "${{ github.workspace }}\onnxruntime-win-x64-${env:ORT_VERSION}" -NewName "onnxruntime-win-x64"
         Remove-Item $ZipFile
+    - name: Cache LiteRT
+      id: cache-litert
+      uses: actions/cache@v6
+      with:
+        path: ${{ github.workspace }}/litert_prebuilts
+        key: litert-${{ env.LITERT_VERSION }}
+    - name: Download and Extract LiteRT
+      if: steps.cache-litert.outputs.cache-hit != 'true'
+      shell: powershell
+      run: |
+        $Url = "https://storage.googleapis.com/litert/binaries/${{ env.LITERT_VERSION }}/litert_prebuilts.zip"
+        $ZipFile = "litert.zip"
+        
+        Write-Host "Downloading LiteRT from $Url..."
+        Invoke-WebRequest -Uri $Url -OutFile $ZipFile
+        
+        Write-Host "Extracting archive..."
+        Expand-Archive -Path $ZipFile -DestinationPath ${{ github.workspace }}
+        Remove-Item $ZipFile
     - name: Install Requirements
       #run: |
       #    vcpkg install sdl3 sdl3-image[avif,jpeg,jxl,png,tiff,webp] sdl3-ttf jsoncpp
@@ -48,6 +68,8 @@ jobs:
           CL: "/utf-8 /DUNICODE /D_UNICODE"
           CMAKE_TOOLCHAIN_FILE: C:/vcpkg/scripts/buildsystems/vcpkg.cmake
           VCPKG_ROOT: C:/vcpkg
+          LITERT_CC_SDK_DIR: "${{ github.workspace }}/litert_prebuilts/litert_cc_sdk"
+          LITERT_PREBUILT_DIR: "${{ github.workspace }}/litert_prebuilts/windows_x86_64"
       run: |
           cmake -S . -B build -DORT_ROOT_DIR="${{ github.workspace }}/onnxruntime-win-x64"
           cmake --build build --config Release
@@ -57,5 +79,3 @@ jobs:
           name: sorakado-builtin-windows
           path: |
               build/Release/*
-              onnxruntime-win-x64/LICENSE
-              onnxruntime-win-x64/lib/*.dll
