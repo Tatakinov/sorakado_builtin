@@ -13,7 +13,7 @@
 
 #if defined(ENABLE_SUPER_RESOLUTION)
 #if defined(USE_ONNX)
-#include <onnxruntime/onnxruntime_cxx_api.h>
+#include <onnxruntime_cxx_api.h>
 #elif defined(USE_LITERT)
 #include <absl/cleanup/cleanup.h>
 #include <litert/c/internal/litert_logging.h>
