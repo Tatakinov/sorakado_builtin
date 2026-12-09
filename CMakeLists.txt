@@ -8,8 +8,8 @@ endif()
 if (ONLY_FONTLIST)
     add_subdirectory(libfontlist)
 else()
-    option(ENABLE_ONNXRUNTIME "Enable OnnxRuntime support if available" OFF)
-    option(ENABLE_LITERT "Enable LiteRT support if available" ON)
+    option(ENABLE_ONNXRUNTIME "Enable OnnxRuntime support if available" ON)
+    option(ENABLE_LITERT "Enable LiteRT support if available" OFF)
 
     set(CMAKE_PREFIX_PATH "${CMAKE_PREFIX_PATH}" "${PROJECT_SOURCE_DIR}/cmake")
 

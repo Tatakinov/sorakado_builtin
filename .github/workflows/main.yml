@@ -18,26 +18,26 @@ jobs:
       uses: microsoft/setup-msbuild@v3
       with:
         msbuild-architecture: x64
-#    - name: Cache ONNX Runtime
-#      id: cache-ort
-#      uses: actions/cache@v6
-#      with:
-#        path: ${{ github.workspace }}/onnxruntime-win-x64
-#        key: ort-win-x64-${{ env.ORT_VERSION }}
-#    - name: Download and Extract ONNX Runtime
-#      if: steps.cache-ort.outputs.cache-hit != 'true'
-#      shell: powershell
-#      run: |
-#        $Url = "https://github.com/microsoft/onnxruntime/releases/download/v${{ env.ORT_VERSION }}/onnxruntime-win-x64-${{ env.ORT_VERSION }}.zip"
-#        $ZipFile = "ort.zip"
-#        
-#        Write-Host "Downloading ONNX Runtime from $Url..."
-#        Invoke-WebRequest -Uri $Url -OutFile $ZipFile
-#        
-#        Write-Host "Extracting archive..."
-#        Expand-Archive -Path $ZipFile -DestinationPath ${{ github.workspace }}
-#        Rename-Item -Path "${{ github.workspace }}\onnxruntime-win-x64-${env:ORT_VERSION}" -NewName "onnxruntime-win-x64"
-#        Remove-Item $ZipFile
+    - name: Cache ONNX Runtime
+      id: cache-ort
+      uses: actions/cache@v6
+      with:
+        path: ${{ github.workspace }}/onnxruntime-win-x64
+        key: ort-win-x64-${{ env.ORT_VERSION }}
+    - name: Download and Extract ONNX Runtime
+      if: steps.cache-ort.outputs.cache-hit != 'true'
+      shell: powershell
+      run: |
+        $Url = "https://github.com/microsoft/onnxruntime/releases/download/v${{ env.ORT_VERSION }}/onnxruntime-win-x64-${{ env.ORT_VERSION }}.zip"
+        $ZipFile = "ort.zip"
+        
+        Write-Host "Downloading ONNX Runtime from $Url..."
+        Invoke-WebRequest -Uri $Url -OutFile $ZipFile
+        
+        Write-Host "Extracting archive..."
+        Expand-Archive -Path $ZipFile -DestinationPath ${{ github.workspace }}
+        Rename-Item -Path "${{ github.workspace }}\onnxruntime-win-x64-${env:ORT_VERSION}" -NewName "onnxruntime-win-x64"
+        Remove-Item $ZipFile
     - name: Cache LiteRT
       id: cache-litert
       uses: actions/cache@v6
@@ -70,7 +70,7 @@ jobs:
           CMAKE_TOOLCHAIN_FILE: C:/vcpkg/scripts/buildsystems/vcpkg.cmake
           VCPKG_ROOT: C:/vcpkg
       run: |
-          cmake -S . -B build -DCMAKE_POLICY_DEFAULT_CMP0169=OLD -DLITERT_CC_SDK_DIR="${{ github.workspace }}/litert_prebuilts/litert_cc_sdk" -DLITERT_PREBUILT_DIR="${{ github.workspace }}/litert_prebuilts/windows_x86_64"
+          cmake -S . -B build -DORT_ROOT_DIR="${{ github.workspace }}/onnxruntime-win-x64" -DCMAKE_POLICY_DEFAULT_CMP0169=OLD -DLITERT_CC_SDK_DIR="${{ github.workspace }}/litert_prebuilts/litert_cc_sdk" -DLITERT_PREBUILT_DIR="${{ github.workspace }}/litert_prebuilts/windows_x86_64"
           cmake --build build --config Release
     - name: Upload artifact
       uses: actions/upload-artifact@v7
