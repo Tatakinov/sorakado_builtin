@@ -75,6 +75,7 @@ namespace sorakado::ai::master {
             characters_.try_emplace(side, std::make_unique<Character>(*this, std::move(manager), side, name, *image_cache_, *font_cache_));
             characters_.at(side)->create(0);
         }
+        characters_.at(side)->setScale(scale_);
         return;
     }
 
