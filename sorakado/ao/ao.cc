@@ -96,40 +96,41 @@ namespace sorakado::ao {
                 }
             }
         }
-        else if (args[0] == "NotifyMenuInfo" && args.size() == 2) {
+        else if (args[0] == "NotifyMenuInfo" && args.size() == 3) {
             Json::Reader reader;
             Json::Value value;
             reader.parse(args[1], value);
-#if 0
-            auto data = parseMenuInfo(value, getDressUpList());
-            createMenu(data);
-#else
-            Json::Value list(Json::arrayValue);
-            auto l = getDressUpList();
-            for (const auto &v : l) {
-                std::visit([&](const auto &e) {
-                    Json::Value item;
-                    item["type"] = "item";
-                    item["caption"] = e.caption;
-                    item["valid"] = true;
-                    item["command"] = "";
-                    item["args"] = e.caption;
-                    list.append(item);
-                }, v);
+            if (args[2] == "false") {
+                auto data = parseMenuInfo(value, getDressUpList());
+                createMenu(data);
             }
-            for (int i = 0; !value[i].isNull(); i++) {
-                if (value[i]["type"].asString() != "dressup") {
-                    continue;
+            else {
+                Json::Value list(Json::arrayValue);
+                auto l = getDressUpList();
+                for (const auto &v : l) {
+                    std::visit([&](const auto &e) {
+                        Json::Value item;
+                        item["type"] = "item";
+                        item["caption"] = e.caption;
+                        item["valid"] = true;
+                        item["command"] = "";
+                        item["args"] = e.caption;
+                        list.append(item);
+                    }, v);
                 }
-                value[i]["type"] = "submenu";
-                value[i]["list"] = list;
+                for (int i = 0; !value[i].isNull(); i++) {
+                    if (value[i]["type"].asString() != "dressup") {
+                        continue;
+                    }
+                    value[i]["type"] = "submenu";
+                    value[i]["list"] = list;
+                }
+                Json::StreamWriterBuilder builder;
+                builder["indentation"] = "";
+                std::vector<std::string> args = {Json::writeString(builder, value), util::to_s(menu_initializer_.pos.x), util::to_s(menu_initializer_.pos.y)};
+                directsstp::Request req = {"EXECUTE", "OpenDefaultMenu", args};
+                enqueueDirectSSTP({req});
             }
-            Json::StreamWriterBuilder builder;
-            builder["indentation"] = "";
-            std::vector<std::string> args = {Json::writeString(builder, value), util::to_s(menu_initializer_.pos.x), util::to_s(menu_initializer_.pos.y)};
-            directsstp::Request req = {"EXECUTE", "OpenDefaultMenu", args};
-            enqueueDirectSSTP({req});
-#endif
         }
         else if (args[0] == "InvokeAnimation" && args.size() >= 4) {
             int side, x = 0, y = 0;
