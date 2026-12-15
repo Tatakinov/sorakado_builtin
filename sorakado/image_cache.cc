@@ -262,13 +262,13 @@ namespace sorakado {
                     std::vector<float> output;
                     output.resize(dest.size());
                     for (int i = 0; i < w * h; i++) {
-                        for (int c = 0; c < 4; c++) {
+                        for (int c = 0; c < 3; c++) {
                             input[c * w * h + i] = src[4 * i + c] / 255.0;
                         }
                     }
 #if defined(USE_ONNX)
-                    std::array<int64_t, 4> input_shape = {4, 1, h, w};
-                    std::array<int64_t, 4> output_shape = {4, 1, 2 * h, 2 * w};
+                    std::array<int64_t, 4> input_shape = {3, 1, h, w};
+                    std::array<int64_t, 4> output_shape = {3, 1, 2 * h, 2 * w};
                     auto mem_info = Ort::MemoryInfo::CreateCpu(OrtDeviceAllocator, OrtMemTypeCPU);
                     Ort::Value input_tensor = Ort::Value::CreateTensor<float>(mem_info, input.data(), input.size(), input_shape.data(), input_shape.size());
                     Ort::Value output_tensor = Ort::Value::CreateTensor<float>(mem_info, output.data(), output.size(), output_shape.data(), output_shape.size());
@@ -298,7 +298,7 @@ namespace sorakado {
                             cache_[p] = std::make_shared<ImageInfo>(img->get(), img->width(), img->height(), true);
                         }
                     });
-                    LITERT_RETURN_IF_ERROR(model.ResizeInputTensor(0, {4, h, w, 1}));
+                    LITERT_RETURN_IF_ERROR(model.ResizeInputTensor(0, {3, h, w, 1}));
 
                     LITERT_ASSIGN_OR_RETURN(auto input_buffers, model.CreateInputBuffers());
                     LITERT_ASSIGN_OR_RETURN(auto output_buffers, model.CreateOutputBuffers());
@@ -309,7 +309,7 @@ namespace sorakado {
                     complete = true;
 #endif // USE_ONNX / USE_LITERT
                     for (int i = 0; i < (2 * w) * (2 * h); i++) {
-                        for (int c = 0; c < 4; c++) {
+                        for (int c = 0; c < 3; c++) {
                             int byte = std::round(output[c * (2 * w) * (2 * h) + i] * 255);
                             dest[4 * i + c] = std::max(0, std::min(255, byte));
                         }
