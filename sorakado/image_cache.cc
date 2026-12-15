@@ -8,6 +8,7 @@
 #include <algorithm>
 #include <cassert>
 #include <cmath>
+#include <utility>
 
 #include <SDL3_image/SDL_image.h>
 
@@ -252,20 +253,17 @@ namespace sorakado {
                 auto info = cache_orig_.at(p);
                 int w = info->width();
                 int h = info->height();
-                std::vector<unsigned char> src;
-                std::vector<unsigned char> dest = info->get();
-                for (int i = 0; i < num_resize; i++, w <<= 1, h <<= 1) {
-                    src = dest;
-                    dest.resize(src.size() * 4);
-                    std::vector<float> input;
-                    input.resize(src.size());
-                    std::vector<float> output;
-                    output.resize(dest.size());
-                    for (int i = 0; i < w * h; i++) {
-                        for (int c = 0; c < 3; c++) {
-                            input[c * w * h + i] = src[4 * i + c] / 255.0;
-                        }
+                std::vector<unsigned char> src = info->get();
+                std::vector<float> input;
+                input.resize(src.size());
+                for (int i = 0; i < w * h; i++) {
+                    for (int c = 0; c < 3; c++) {
+                        input[c * w * h + i] = src[4 * i + c] / 255.0;
                     }
+                }
+                for (int i = 0; i < num_resize; i++, w <<= 1, h <<= 1) {
+                    std::vector<float> output;
+                    output.resize(input.size() * 4);
 #if defined(USE_ONNX)
                     std::array<int64_t, 4> input_shape = {3, 1, h, w};
                     std::array<int64_t, 4> output_shape = {3, 1, 2 * h, 2 * w};
@@ -308,11 +306,14 @@ namespace sorakado {
                     output_buffers[0].Read<float>(absl::MakeSpan(output));
                     complete = true;
 #endif // USE_ONNX / USE_LITERT
-                    for (int i = 0; i < (2 * w) * (2 * h); i++) {
-                        for (int c = 0; c < 3; c++) {
-                            int byte = std::round(output[c * (2 * w) * (2 * h) + i] * 255);
-                            dest[4 * i + c] = std::max(0, std::min(255, byte));
-                        }
+                    std::swap(input, output);
+                }
+                std::vector<unsigned char> dest;
+                dest.resize(input.size());
+                for (int i = 0; i < w * h; i++) {
+                    for (int c = 0; c < 3; c++) {
+                        int byte = std::round(input[c * w * h + i] * 255);
+                        dest[4 * i + c] = std::max(0, std::min(255, byte));
                     }
                 }
                 if (info->width() * scale_ / 100.0 != w) {
