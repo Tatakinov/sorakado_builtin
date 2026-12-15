@@ -232,15 +232,21 @@ namespace sorakado {
             while (true) {
                 ImagePath p;
                 int scale;
+                std::vector<unsigned char> alpha;
                 {
                     std::unique_lock<std::mutex> lock(mutex_);
                     cond_.wait(lock, [&]() { return !queue_.empty(); });
                     p = queue_.front();
+                    if (p.path == "") {
+                        return 0;
+                    }
                     queue_.pop();
                     scale = scale_;
-                }
-                if (p.path == "") {
-                    return 0;
+                    if (!cache_.contains(p)) {
+                        continue;
+                    }
+                    auto info = cache_.at(p);
+                    alpha = info->get();
                 }
                 int num_resize = std::ceil(std::log2(scale_ / 100.0));
                 auto info = cache_orig_.at(p);
@@ -328,6 +334,9 @@ namespace sorakado {
                     dest = resize;
                     w = w_resize;
                     h = h_resize;
+                }
+                for (int i = 0; i < w * h; i++) {
+                    dest[4 * i + 3] = alpha[4 * i + 3];
                 }
                 {
                     std::unique_lock<std::mutex> lock(mutex_);
