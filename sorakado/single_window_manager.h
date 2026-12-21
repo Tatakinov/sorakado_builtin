@@ -47,6 +47,7 @@ namespace sorakado {
             void button(window_id_t id, float x, float y, button_t button, bool down, click_t clicks) override;
             void wheel(window_id_t id, float x, float y, float mouse_x, float mouse_y) override;
             void drop(window_id_t id, const std::vector<std::string> &list) override;
+            bool resized(window_id_t id) override;
             void maximized(window_id_t id) override;
             void focus(window_id_t id, bool focused) override;
             bool focused() const override;

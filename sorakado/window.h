@@ -88,6 +88,7 @@ namespace sorakado {
             virtual bool wheel(window_id_t id, float x, float y, float mouse_x, float mouse_y);
 
             virtual bool drop(window_id_t id, const std::vector<std::string> &list);
+            virtual bool resized(window_id_t id);
             virtual bool maximized(window_id_t id);
             virtual bool motion(window_id_t id, float x, float y);
             virtual bool button(window_id_t id, float x, float y, button_t button, bool down, click_t clicks);

@@ -214,13 +214,13 @@ namespace sorakado::ao::master {
 
     void Ao::moved(sorakado::window_id_t id) {
         for (auto &[_, v] : characters_) {
-            v->maximized(id);
+            v->moved(id);
         }
     }
 
     void Ao::resized(sorakado::window_id_t id) {
         for (auto &[_, v] : characters_) {
-            v->maximized(id);
+            v->resized(id);
         }
     }
 

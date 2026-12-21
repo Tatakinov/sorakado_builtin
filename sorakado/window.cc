@@ -311,6 +311,14 @@ namespace sorakado {
         return true;
     }
 
+    bool Window::resized(sorakado::window_id_t id) {
+        if (id != SDL_GetWindowID(window_)) {
+            return false;
+        }
+        LOG("window.resized");
+        return true;
+    }
+
     bool Window::maximized(sorakado::window_id_t id) {
         if (id != SDL_GetWindowID(window_)) {
             return false;

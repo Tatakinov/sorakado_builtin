@@ -139,6 +139,13 @@ namespace sorakado {
         window_->drop(id, list);
     }
 
+    bool SingleWindowManager::resized(window_id_t id) {
+        if (!window_) {
+            return false;
+        }
+        return window_->resized(id);
+    }
+
     void SingleWindowManager::maximized(window_id_t id) {
         if (!window_) {
             return;

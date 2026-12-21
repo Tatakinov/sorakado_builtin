@@ -77,8 +77,8 @@ namespace sorakado {
         change();
     }
 
-    void Character::resized(window_id_t id) {
-        change();
+    bool Character::resized(window_id_t id) {
+        return window_manager_->resized(id);
     }
 
     void Character::maximized(window_id_t id) {

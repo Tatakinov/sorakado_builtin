@@ -128,6 +128,15 @@ namespace sorakado {
         }
     }
 
+    bool MultipleWindowManager::resized(window_id_t id) {
+        for (auto &[_, window] : windows_) {
+            if (window->resized(id)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     void MultipleWindowManager::maximized(window_id_t id) {
         for (auto &[_, window] : windows_) {
             window->maximized(id);

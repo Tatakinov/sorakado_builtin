@@ -234,11 +234,14 @@ namespace sorakado::ao::master {
         notifyRectInfo();
     }
 
-    void Character::resized(window_id_t id) {
-        sorakado::Character::resized(id);
+    bool Character::resized(window_id_t id) {
+        if (!sorakado::Character::resized(id)) {
+            return false;
+        }
         if (prev_info_) {
             prev_info_->change();
         }
+        return true;
     }
 
     void Character::press(key_t key, bool down) {
