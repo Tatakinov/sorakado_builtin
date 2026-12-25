@@ -293,8 +293,8 @@ namespace sorakado::ai::master {
                 continue;
             }
             auto s = std::make_unique<WrapSurface>(*info);
-            SDL_Rect src_r = generateRect(data.position);
-            SDL_Rect dst_r = {(data.position.x + src_r.x) * scale_ / 100, (data.position.y - scroll_ + src_r.y) * scale_ / 100, src_r.w * scale_ / 100, src_r.h * scale_ / 100};
+            SDL_Rect src_r = generateSrcRect(data.position);
+            SDL_Rect dst_r = generateDstRect(data.position, src_r);
             SDL_BlitSurface(s->surface(), &src_r, dst->surface(), &dst_r);
         }
         for (const auto &data : post_.data) {
@@ -326,8 +326,8 @@ namespace sorakado::ai::master {
                 }
             }
             SDL_Surface *text = TTF_RenderText_Blended(font->font(), data.content.data.data(), data.content.data.length(), {c.r, c.g, c.b, c.a});
-            SDL_Rect src_r = generateRect(data.position);
-            SDL_Rect dst_r = {(data.position.x + src_r.x) * scale_ / 100, (data.position.y - scroll_ + src_r.y) * scale_ / 100, src_r.w * scale_ / 100, src_r.h * scale_ / 100};
+            SDL_Rect src_r = generateSrcRect(data.position);
+            SDL_Rect dst_r = generateDstRect(data.position, src_r);
             SDL_BlitSurface(text, &src_r, dst->surface(), &dst_r);
             SDL_DestroySurface(text);
         }
@@ -345,8 +345,8 @@ namespace sorakado::ai::master {
                 continue;
             }
             auto s = std::make_unique<WrapSurface>(*info);
-            SDL_Rect src_r = generateRect(data.position);
-            SDL_Rect dst_r = {(data.position.x + src_r.x) * scale_ / 100, (data.position.y - scroll_ + src_r.y) * scale_ / 100, src_r.w * scale_ / 100, src_r.h * scale_ / 100};
+            SDL_Rect src_r = generateSrcRect(data.position);
+            SDL_Rect dst_r = generateDstRect(data.position, src_r);
             SDL_BlitSurface(s->surface(), &src_r, dst->surface(), &dst_r);
         }
         return dst;
@@ -734,7 +734,7 @@ namespace sorakado::ai::master {
         return false;
     }
 
-    SDL_Rect RenderInfo::generateRect(const Rect &r) const {
+    SDL_Rect RenderInfo::generateSrcRect(const Rect &r) const {
         SDL_Rect ret = {0, 0, r.w, r.h};
         const auto x = valid_rect_.x;
         const auto y = valid_rect_.y;
@@ -757,5 +757,9 @@ namespace sorakado::ai::master {
         ret.w *= scale_ / 100.0;
         ret.h *= scale_ / 100.0;
         return ret;
+    }
+
+    SDL_Rect RenderInfo::generateDstRect(const Rect &r, const SDL_Rect &src) const {
+        return {(r.x + src.x) * scale_ / 100, (r.y - scroll_ + src.y) * scale_ / 100, src.w * scale_ / 100, src.h * scale_ / 100};
     }
 }

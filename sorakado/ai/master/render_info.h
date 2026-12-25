@@ -146,7 +146,8 @@ namespace sorakado::ai::master {
 
             void calculatePosition();
             bool outOfValidRect(const Rect &r) const;
-            SDL_Rect generateRect(const Rect &r) const;
+            SDL_Rect generateSrcRect(const Rect &r) const;
+            SDL_Rect generateDstRect(const Rect &r, const SDL_Rect &src) const;
         public:
             RenderInfo(Character &parent, int side, ImageCache &image_cache, FontCache &font_cache);
             ~RenderInfo();
