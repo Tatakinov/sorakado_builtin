@@ -27,6 +27,15 @@ namespace sorakado {
             ~FontStyleChanger();
     };
 
+    class FontVerticalizer {
+        private:
+            TTF_Font *font_;
+            TTF_Direction direction_;
+        public:
+            FontVerticalizer(TTF_Font *font, TTF_Direction direction);
+            ~FontVerticalizer();
+    };
+
     class WrapFont {
         private:
             TTF_Font *font_;

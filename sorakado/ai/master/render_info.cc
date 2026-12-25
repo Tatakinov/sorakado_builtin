@@ -13,7 +13,7 @@ namespace sorakado::ai::master {
         constexpr int kLineSpace = 1;
     }
 
-    RenderInfo::RenderInfo(Character &parent, int side, ImageCache &image_cache, FontCache &font_cache) : sorakado::RenderInfo(image_cache), parent_(&parent), side_(side), balloon_id_(-1), direction_(false), scroll_(0), shown_(false), scale_(100), origin_x_(0), origin_y_(0), font_cache_(font_cache) {
+    RenderInfo::RenderInfo(Character &parent, int side, ImageCache &image_cache, FontCache &font_cache) : sorakado::RenderInfo(image_cache), parent_(&parent), side_(side), balloon_id_(-1), direction_(false), scroll_(0), shown_(false), scale_(100), is_vertical_(false), origin_x_(0), origin_y_(0), font_cache_(font_cache) {
         clear(true);
     }
 
@@ -107,6 +107,10 @@ namespace sorakado::ai::master {
                 .args = {},
             },
         };
+    }
+
+    void RenderInfo::setVertical(bool enable) {
+        is_vertical_ = enable;
     }
 
     void RenderInfo::setScale(int scale) {
@@ -305,6 +309,7 @@ namespace sorakado::ai::master {
             }
             auto *font = (font_cache_.get(data.content.attr.font)->font() != nullptr) ? font_cache_.get(data.content.attr.font) : font_cache_.get("default");
             FontResizer resizer(font->font(), scale_);
+            FontVerticalizer verticalizer(font->font(), (is_vertical_ ? TTF_DIRECTION_TTB : TTF_DIRECTION_LTR));
             auto &color = data.content.attr.color;
             sorakado::Color c = {0, 0, 0, 0};
             if (std::holds_alternative<sorakado::Color>(color)) {
@@ -629,7 +634,7 @@ namespace sorakado::ai::master {
         last.content.attr.clipping = clipping;
     }
 
-    void RenderInfo::setCursorPosition(std::string axis, double value, bool is_absolute, MoveUnit unit) {
+    void RenderInfo::setCursorPosition(const std::string &axis, double value, bool is_absolute, MoveUnit unit) {
         auto &last = post_.data.back();
         auto *font = font_cache_.get(last.content.attr.font) ? font_cache_.get(last.content.attr.font) : font_cache_.get("default");
         int width;
@@ -689,6 +694,23 @@ namespace sorakado::ai::master {
             }
         }
         calculatePosition();
+    }
+
+    void RenderInfo::newLine(const std::string &arg) {
+        double x = 0, y = 1;
+        if (arg == "half") {
+            y = 0.5;
+        }
+        else if (!arg.empty()) {
+            std::istringstream iss(arg);
+            iss >> y;
+            y /= 100;
+        }
+        if (is_vertical_) {
+            std::swap(x, y);
+        }
+        setCursorPosition("x", x, !is_vertical_, MoveUnit::Lh);
+        setCursorPosition("y", y, is_vertical_, MoveUnit::Lh);
     }
 
     bool RenderInfo::outOfValidRect(const Rect &r) const {

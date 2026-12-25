@@ -67,8 +67,9 @@ namespace sorakado::ai::master {
             void appendLinkBegin(int side, bool is_anchor, const std::string &event, const std::vector<std::string> &args) override;
             void appendLinkEnd(int side) override;
             void appendImage(int side, const std::filesystem::path &path, int x, int y, bool as_char, bool opaque, bool use_self_alpha, std::optional<Rect> &clipping, bool scaling, bool fixed, bool foreground, const std::optional<std::string> &source) override;
-            void setCursorPosition(int side, std::string axis, double value, bool is_absolute, MoveUnit unit) override;
-            void newLine(int side) override;
+            void setCursorPosition(int side, const std::string &axis, double value, bool is_absolute, MoveUnit unit) override;
+            void newBuffer(int side) override;
+            void newLine(int side, const std::string &arg) override;
             void openInputBox(const std::string &id) override;
             void openScriptInputBox() override;
     };

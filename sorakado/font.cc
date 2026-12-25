@@ -23,6 +23,15 @@ namespace sorakado {
         TTF_SetFontStyle(font_, old_flags_);
     }
 
+    FontVerticalizer::FontVerticalizer(TTF_Font *font, TTF_Direction direction) : font_(font) {
+        direction_ = TTF_GetFontDirection(font_);
+        TTF_SetFontDirection(font_, direction);
+    }
+
+    FontVerticalizer::~FontVerticalizer() {
+        TTF_SetFontDirection(font_, direction_);
+    }
+
     WrapFont::WrapFont(const fontlist::fontfamily &family) : name_(family.name) {
         fontlist::font font = family.fonts[0];
         int threshold = std::abs(400 - font.weight);

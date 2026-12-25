@@ -404,18 +404,25 @@ namespace sorakado::ai::master {
         characters_.at(side)->appendImage(path, x, y, as_char, opaque, use_self_alpha, clipping, scaling, fixed, foreground, source);
     }
 
-    void Ai::setCursorPosition(int side, std::string axis, double value, bool is_absolute, MoveUnit unit) {
+    void Ai::setCursorPosition(int side, const std::string &axis, double value, bool is_absolute, MoveUnit unit) {
         if (!characters_.contains(side)) {
             return;
         }
         characters_.at(side)->setCursorPosition(axis, value, is_absolute, unit);
     }
 
-    void Ai::newLine(int side) {
+    void Ai::newBuffer(int side) {
         if (!characters_.contains(side)) {
             return;
         }
-        characters_.at(side)->newLine();
+        characters_.at(side)->newBuffer();
+    }
+
+    void Ai::newLine(int side, const std::string &arg) {
+        if (!characters_.contains(side)) {
+            return;
+        }
+        characters_.at(side)->newLine(arg);
     }
 
     void Ai::openInputBox(const std::string &id) {

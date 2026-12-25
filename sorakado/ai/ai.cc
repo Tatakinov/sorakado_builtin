@@ -137,10 +137,19 @@ namespace sorakado::ai {
             }
             setCursorPosition(side, axis, value, is_absolute, unit);
         }
-        else if (args[0] == "NewLine" && args.size() == 2) {
+        else if (args[0] == "NewBuffer" && args.size() == 2) {
             int side;
             util::to_x(args[1], side);
-            newLine(side);
+            newBuffer(side);
+        }
+        else if (args[0] == "NewLine" && args.size() >= 2) {
+            int side;
+            util::to_x(args[1], side);
+            std::string arg = "";
+            if (args.size() == 3) {
+                arg = args[2];
+            }
+            newLine(side, arg);
         }
         else if (args[0] == "HideAll") {
             hideAll();

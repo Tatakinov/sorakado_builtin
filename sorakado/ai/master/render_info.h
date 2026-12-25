@@ -135,6 +135,7 @@ namespace sorakado::ai::master {
             bool shown_;
             int scale_;
             post::Post post_;
+            bool is_vertical_;
 
             int origin_x_, origin_y_;
             Rect valid_rect_;
@@ -156,6 +157,7 @@ namespace sorakado::ai::master {
                     shown_ == rhs.shown_ && post_ == rhs.post_;
             }
 
+            void setVertical(bool enable);
             void setID(int id);
             void setDirection(bool direction);
             void scroll(int diff);
@@ -182,7 +184,8 @@ namespace sorakado::ai::master {
             void appendLinkBegin(bool is_anchor, const std::string &event, const std::vector<std::string> &args);
             void appendLinkEnd();
             void appendImage(const std::filesystem::path &path, int x, int y, bool as_char, bool opaque, bool use_self_alpha, std::optional<Rect> &clipping, bool scaling, bool fixed, bool foreground, const std::optional<std::string> &source);
-            void setCursorPosition(std::string axis, double value, bool is_absolute, MoveUnit unit);
+            void setCursorPosition(const std::string &axis, double value, bool is_absolute, MoveUnit unit);
+            void newLine(const std::string &arg);
 
             Region getRegion() const override;
             std::unique_ptr<WrapSurface> getSurface() const override;

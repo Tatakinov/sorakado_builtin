@@ -58,8 +58,9 @@ namespace sorakado::ai::master {
             void appendLinkBegin(bool is_anchor, const std::string &event, const std::vector<std::string> &args);
             void appendLinkEnd();
             void appendImage(const std::filesystem::path &path, int x, int y, bool as_char, bool opaque, bool use_self_alpha, std::optional<Rect> &clipping, bool scaling, bool fixed, bool foreground, const std::optional<std::string> &source);
-            void setCursorPosition(std::string axis, double value, bool is_absolute, MoveUnit unit);
-            void newLine();
+            void setCursorPosition(const std::string &axis, double value, bool is_absolute, MoveUnit unit);
+            void newBuffer();
+            void newLine(const std::string &arg);
             void setScale(int scale);
             Color getDefaultColor(int id);
             Color getDisableColor(int id);

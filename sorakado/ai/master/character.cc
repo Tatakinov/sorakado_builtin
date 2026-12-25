@@ -61,6 +61,10 @@ namespace sorakado::ai::master {
                 .args = {},
             },
         };
+        auto vertical = getInfo(0, "vertical", "0");
+        if (vertical == "1") {
+            info_.setVertical(true);
+        }
     }
 
     void Character::reload() {
@@ -311,12 +315,16 @@ namespace sorakado::ai::master {
         info_.appendImage(path, x, y, as_char, opaque, use_self_alpha, clipping, scaling, fixed, foreground, source);
     }
 
-    void Character::setCursorPosition(std::string axis, double value, bool is_absolute, MoveUnit unit) {
+    void Character::setCursorPosition(const std::string &axis, double value, bool is_absolute, MoveUnit unit) {
         info_.setCursorPosition(axis, value, is_absolute, unit);
     }
 
-    void Character::newLine() {
+    void Character::newBuffer() {
         info_.newBuffer(true);
+    }
+
+    void Character::newLine(const std::string &arg) {
+        info_.newLine(arg);
     }
 
     void Character::clearText(bool initialize) {
