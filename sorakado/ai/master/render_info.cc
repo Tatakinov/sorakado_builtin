@@ -708,6 +708,7 @@ namespace sorakado::ai::master {
         }
         if (is_vertical_) {
             std::swap(x, y);
+            x = -x;
         }
         setCursorPosition("x", x, !is_vertical_, MoveUnit::Lh);
         setCursorPosition("y", y, is_vertical_, MoveUnit::Lh);
