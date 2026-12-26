@@ -348,7 +348,11 @@ namespace sorakado::ai::master {
             // 本来はTopToBottomを指定すべきだが、
             // 現状(SDL3-ttf v3.2.2)文字の順序が逆に表示されるので
             // BottomToTopを指定する。
+#if SDL_VERSION <= 3002002
             FontVerticalizer verticalizer(font->font(), (is_vertical_ ? TTF_DIRECTION_BTT : TTF_DIRECTION_LTR));
+#else
+            FontVerticalizer verticalizer(font->font(), (is_vertical_ ? TTF_DIRECTION_TTB : TTF_DIRECTION_LTR));
+#endif // SDL_VERSION
             auto &color = data.content.attr.color;
             sorakado::Color c = {0, 0, 0, 0};
             if (std::holds_alternative<sorakado::Color>(color)) {
@@ -607,7 +611,11 @@ namespace sorakado::ai::master {
         change();
         auto &last = post_.data.back();
         auto *font = font_cache_.get(last.content.attr.font) ? font_cache_.get(last.content.attr.font) : font_cache_.get("default");
+#if SDL_VERSION <= 3002002
         FontVerticalizer verticalizer(font->font(), (is_vertical_ ? TTF_DIRECTION_BTT : TTF_DIRECTION_LTR));
+#else
+        FontVerticalizer verticalizer(font->font(), (is_vertical_ ? TTF_DIRECTION_TTB : TTF_DIRECTION_LTR));
+#endif // SDL_VERSION
         std::string tmp;
         int w, h;
         switch (last.content.type) {
@@ -747,7 +755,11 @@ namespace sorakado::ai::master {
     void RenderInfo::setCursorPosition(const std::string &axis, double value, bool is_absolute, MoveUnit unit) {
         auto &last = post_.data.back();
         auto *font = font_cache_.get(last.content.attr.font) ? font_cache_.get(last.content.attr.font) : font_cache_.get("default");
+#if SDL_VERSION <= 3002002
         FontVerticalizer verticalizer(font->font(), (is_vertical_ ? TTF_DIRECTION_BTT : TTF_DIRECTION_LTR));
+#else
+        FontVerticalizer verticalizer(font->font(), (is_vertical_ ? TTF_DIRECTION_TTB : TTF_DIRECTION_LTR));
+#endif // SDL_VERSION
         int size;
         TTF_MeasureString(font->font(), "0", 1, 0, &size, nullptr);
         auto f_size = TTF_GetFontHeight(font->font());
