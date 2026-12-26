@@ -609,7 +609,7 @@ namespace sorakado::ai::master {
         auto *font = font_cache_.get(last.content.attr.font) ? font_cache_.get(last.content.attr.font) : font_cache_.get("default");
         FontVerticalizer verticalizer(font->font(), (is_vertical_ ? TTF_DIRECTION_BTT : TTF_DIRECTION_LTR));
         std::string tmp;
-        int size;
+        int w, h;
         switch (last.content.type) {
             case post::ContentType::Image:
                 newBuffer(false);
@@ -617,61 +617,49 @@ namespace sorakado::ai::master {
                 post_.data.back().content.type = post::ContentType::Text;
                 post_.data.back().content.data = text;
                 calculatePosition();
+                TTF_GetStringSize(font->font(), text.data(), text.length(), &w, &h);
                 if (is_vertical_) {
-                    // HACK:
-                    // 縦書きではTTF_MeasureStringが
-                    // 期待通りの動作をしないため、
-                    // 渋々SDL_Surfaceを作ってその大きさを使う
-                    SDL_Surface *s = TTF_RenderText_Blended(font->font(), text.data(), text.length(), {0xff, 0xff, 0xff, 0xff});
-                    if (s != nullptr) {
-                        post_.data.back().position.w = s->w;
-                        post_.data.back().position.h = s->h;
-                        SDL_DestroySurface(s);
-                    }
+                    post_.data.back().position.w = w;
+                    post_.data.back().position.h = h;
                 }
                 else {
-                    TTF_MeasureString(font->font(), text.data(), text.length(), 0, &size, nullptr);
-                    post_.data.back().position.w = size;
-                    post_.data.back().position.h = TTF_GetFontHeight(font->font());
+                    post_.data.back().position.w = w;
+                    post_.data.back().position.h = h;
                 }
                 break;
             case post::ContentType::Text:
                 tmp = last.content.data + text;
+                TTF_GetStringSize(font->font(), tmp.data(), tmp.length(), &w, &h);
                 if (is_vertical_) {
-                    SDL_Surface *concat = TTF_RenderText_Blended(font->font(), tmp.data(), tmp.length(), {0xff, 0xff, 0xff, 0xff});
-                    if (concat != nullptr) {
-                        if (concat->h < wrap_point_ - origin_y_) {
-                            last.content.data = tmp;
-                            last.position.w = concat->w;
-                            last.position.h = concat->h;
-                        }
-                        else {
-                            newBuffer(false);
-                            newLine("");
-                            SDL_Surface *s = TTF_RenderText_Blended(font->font(), text.data(), text.length(), {0xff, 0xff, 0xff, 0xff});
-                            post_.data.back().content.type = post::ContentType::Text;
-                            post_.data.back().content.data = text;
-                            post_.data.back().position.w = s->w;
-                            post_.data.back().position.h = s->h;
-                            SDL_DestroySurface(s);
-                        }
-                        SDL_DestroySurface(concat);
+                    if (h < wrap_point_ - origin_y_) {
+                        last.content.data = tmp;
+                        last.position.w = w;
+                        last.position.h = h;
+                    }
+                    else {
+                        newBuffer(false);
+                        newLine("");
+                        TTF_GetStringSize(font->font(), text.data(), text.length(), &w, &h);
+                        post_.data.back().content.type = post::ContentType::Text;
+                        post_.data.back().content.data = text;
+                        post_.data.back().position.w = w;
+                        post_.data.back().position.h = h;
                     }
                 }
                 else {
-                    TTF_MeasureString(font->font(), tmp.data(), tmp.length(), 0, &size, nullptr);
-                    if (size < wrap_point_ - origin_x_) {
+                    if (w < wrap_point_ - origin_x_) {
                         last.content.data = tmp;
-                        last.position.w = size;
+                        last.position.w = w;
+                        last.position.h = h;
                     }
                     else {
                         newBuffer(false);
                         newLine("");
                         post_.data.back().content.type = post::ContentType::Text;
                         post_.data.back().content.data = text;
-                        TTF_MeasureString(font->font(), text.data(), text.length(), 0, &size, nullptr);
-                        post_.data.back().position.w = size;
-                        post_.data.back().position.h = TTF_GetFontHeight(font->font());
+                        TTF_GetStringSize(font->font(), text.data(), text.length(), &w, &h);
+                        post_.data.back().position.w = w;
+                        post_.data.back().position.h = h;
                     }
                 }
                 break;
