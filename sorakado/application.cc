@@ -19,9 +19,8 @@
 #include <afunix.h>
 #include <winsock.h>
 #define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
 #include <windows.h>
-#undef max
-#undef min
 #else
 #include <fcntl.h>
 #include <sys/socket.h>
