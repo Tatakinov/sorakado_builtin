@@ -139,15 +139,15 @@ namespace sorakado::ai::master {
 
             int origin_x_, origin_y_;
             Rect valid_rect_;
-            int wrap_width_;
+            int wrap_point_;
             Link link_;
 
             FontCache &font_cache_;
 
             void calculatePosition();
             bool outOfValidRect(const Rect &r) const;
-            SDL_Rect generateSrcRect(const Rect &r) const;
-            SDL_Rect generateDstRect(const Rect &r, const SDL_Rect &src) const;
+            SDL_Rect generateSrcRect(const Rect &rect) const;
+            SDL_Rect generateDstRect(const Rect &rect, const SDL_Rect &src) const;
         public:
             RenderInfo(Character &parent, int side, ImageCache &image_cache, FontCache &font_cache);
             ~RenderInfo();
@@ -179,7 +179,7 @@ namespace sorakado::ai::master {
             void setScale(int scale);
             void setOrigin(int x, int y);
             void setValidRect(int x, int y, int w, int h);
-            void setWrapPoint(int x);
+            void setWrapPoint(int p);
             void newBuffer(bool new_line);
             void appendText(const std::string &text);
             void appendLinkBegin(bool is_anchor, const std::string &event, const std::vector<std::string> &args);
